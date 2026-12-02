@@ -10,7 +10,7 @@
 // Run it twice into two fresh directories: both runs must write the
 // same bytes, which is what the grader checks.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -24,8 +24,14 @@ const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Start from an empty output directory so a stale file from an earlier
 // run can never leak into this one and break the two-runs-match rule.
-rmSync(outputDir, { recursive: true, force: true });
+// Only the directory's children are removed, never the directory
+// itself: in the grader /output is a mount point, and removing it
+// throws "Device or resource busy", which used to exit the program
+// with code 1 before any dossier was written.
 mkdirSync(outputDir, { recursive: true });
+for (const name of readdirSync(outputDir)) {
+  rmSync(join(outputDir, name), { recursive: true, force: true });
+}
 cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
 mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
 if (existsSync(join(repoRoot, 'screenshots'))) {
